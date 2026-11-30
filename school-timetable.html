@@ -69,11 +69,71 @@ for(const button of document.querySelectorAll('[data-mode]'))button.onclick=()=>
  options();
 };
 get('search').oninput=options;pick.onchange=render;get('print').onclick=()=>window.print();
+function makeTimetableWorkbook(classes, rows, days) {
+ const encode = new TextEncoder();
+ const xml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&apos;'
+ })[char]);
+ const heading = ['اليوم', 'الحصة', ...classes.flatMap(name => [name + ' · المادة', name + ' · المعلم'])];
+ const sheetRows = [heading];
+ for (const [dayIndex, day] of days.entries()) {
+  for (let period = 0; period < 6; period++) {
+   sheetRows.push([day, period + 1, ...rows[dayIndex * 7 + period][0].flat()]);
+  }
+ }
+ const sheetData = sheetRows.map((row, index) => '<row r="' + (index + 1) + '">' +
+  row.map(value => typeof value === 'number' ? '<c><v>' + value + '</v></c>' :
+   '<c t="inlineStr"><is><t xml:space="preserve">' + xml(value) + '</t></is></c>').join('') + '</row>').join('');
+ const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+ const pkg = 'http://schemas.openxmlformats.org/package/2006';
+ const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const parts = {
+  '[Content_Types].xml': '<Types xmlns="' + pkg + '/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+  '_rels/.rels': '<Relationships xmlns="' + pkg + '/relationships"><Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+  'xl/workbook.xml': '<workbook xmlns="' + main + '" xmlns:r="' + rel + '"><sheets><sheet name="البرنامج العام" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels': '<Relationships xmlns="' + pkg + '/relationships"><Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+  'xl/worksheets/sheet1.xml': '<worksheet xmlns="' + main + '"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="2" width="13" customWidth="1"/><col min="3" max="' + heading.length + '" width="26" customWidth="1"/></cols><sheetData>' + sheetData + '</sheetData></worksheet>'
+ };
+ // Package the workbook as an uncompressed ZIP so export works offline.
+ const files = [], directory = [];
+ let offset = 0, directoryLength = 0;
+ for (const [path, content] of Object.entries(parts)) {
+  const name = encode.encode(path), data = encode.encode('<?xml version="1.0" encoding="UTF-8"?>' + content);
+  let crc = 0xffffffff;
+  for (const byte of data) {
+   crc ^= byte;
+   for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  const add = (size, fields) => {
+   const view = new DataView(new ArrayBuffer(size));
+   for (const [at, value, width] of fields) {
+    if (width === 2) view.setUint16(at, value, true);
+    else view.setUint32(at, value, true);
+   }
+   return view.buffer;
+  };
+  files.push(add(30, [[0,0x04034b50],[4,20,2],[12,33,2],[14,~crc],[18,data.length],[22,data.length],[26,name.length,2]]), name, data);
+  directory.push(add(46, [[0,0x02014b50],[4,20,2],[6,20,2],[14,33,2],[16,~crc],[20,data.length],[24,data.length],[28,name.length,2],[42,offset]]), name);
+  offset += 30 + name.length + data.length;
+  directoryLength += 46 + name.length;
+ }
+ const end = new DataView(new ArrayBuffer(22));
+ end.setUint32(0, 0x06054b50, true);
+ end.setUint16(8, directory.length / 2, true);
+ end.setUint16(10, directory.length / 2, true);
+ end.setUint32(12, directoryLength, true);
+ end.setUint32(16, offset, true);
+ return new Blob([...files, ...directory, end.buffer], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
 get('download').onclick=()=>{
  const a=document.createElement('a');
- a.href='School-Timetable-2026-2027.xlsx';
+ const url=URL.createObjectURL(makeTimetableWorkbook(classes,rows,days));
+ a.href=url;
  a.download='School-Timetable-2026-2027.xlsx';
+ document.body.append(a);
  a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
 };
 options();
 </script></html>
