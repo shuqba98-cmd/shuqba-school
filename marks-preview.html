@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>??? ???????? | ????? ???? ???? ????????</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f6;color:#173444;font:16px system-ui,Arial,sans-serif}header{background:#123445;color:white;padding:36px max(5vw,20px)}header p,h1{margin:0}h1{margin-top:9px}main{max-width:1100px;margin:25px auto;padding:0 20px}.panel{background:white;border:1px solid #d6e2e3;border-radius:12px;padding:20px;margin-bottom:16px}.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end}label{display:grid;gap:7px;font-weight:650}select,input,button{font:inherit;border:1px solid #9bb4bc;border-radius:6px;padding:8px;background:white;color:inherit}button{background:#14675f;color:white;cursor:pointer;padding-inline:18px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ce8c34;outline-offset:2px}.table-wrap{overflow-x:auto}table{width:100%;min-width:730px;border-collapse:collapse}th,td{padding:12px;text-align:center;border-bottom:1px solid #deeaeb}th{background:#e6f2f1}th:first-child,td:first-child{text-align:right}td input{width:78px;text-align:center;direction:ltr}output{font-weight:bold}small{display:block;margin-top:5px;font-weight:normal}#status{min-height:1.5em;margin-bottom:0}a{color:#12665e}p{line-height:1.65}
+</style>
+<header><p>????? ???? ???? ????????</p><h1>??? ??? ????????</h1></header>
+<main>
+<section class="panel" aria-label="?????? ?????">
+<p>?????? ?????? ?? ?????? ??? ?????? ?????? ??????? ???????. ????? ???? ??? ???????.</p>
+<div class="controls">
+<label>????<select id="grade"></select></label>
+<label>??????<select id="section"><option>?</option><option>?</option><option>?</option></select></label>
+<label>??????<select id="subject"></select></label>
+<a id="link">???? ??? ??????</a>
+</div>
+</section>
+<form id="form" class="panel">
+<div class="table-wrap"><table><thead><tr>
+<th scope="col">??? ??????</th><th scope="col">???????<small>?? 30</small></th><th scope="col">??????<small>?? 10</small></th><th scope="col">???????<small>?? 40</small></th><th scope="col">??????? ??????<small>?? 20</small></th><th scope="col">???????<small>?? 100</small></th>
+</tr></thead><tbody id="rows"></tbody></table></div>
+<p><button>??? ????????</button></p><p id="status" role="status"></p>
+</form>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const grade = byId('grade'), section = byId('section'), subject = byId('subject');
+const base = ['????? ???????','????? ??????????','?????????','??????? ?????????'];
+const end = ['???????? ??????????','???????????'];
+const options = (select, items) => select.replaceChildren(...items.map(name => new Option(name)));
+options(grade,['??????','??????','??????','??????','??????','??????']);
+function subjects() {
+  options(subject,[...base,...(grade.value==='??????'?['????????','????????','???????']:['??????']),...end]);
+}
+const subjectsOfInput = [['??????',10],['???????',40],['??????? ??????',20]];
+const sample = [26,22.5,29,null];
+const params = new URLSearchParams(location.hash.slice(1));
+if ([...grade.options].some(o => o.value===params.get('grade'))) grade.value=params.get('grade');
+if ([...section.options].some(o => o.value===params.get('section'))) section.value=params.get('section');
+subjects();
+function key() {return ['shuqba-preview',grade.value,section.value,subject.value].join('/');}
+function totals() {
+  for (const [i,row] of [...byId('rows').rows].entries()) {
+    const fields=[...row.querySelectorAll('input')];
+    row.querySelector('output').textContent=sample[i]!==null && fields.every(f => f.value!=='' && f.validity.valid)
+      ? (sample[i]+fields.reduce((sum,f)=>sum+f.valueAsNumber,0)).toLocaleString('en',{maximumFractionDigits:2})
+      : '??? ?????';
+  }
+}
+function render() {
+  let saved=[];
+  try {saved=JSON.parse(localStorage.getItem(key())||'[]');} catch {}
+  byId('link').href='#'+new URLSearchParams({grade:grade.value,section:section.value});
+  byId('rows').replaceChildren();
+  for (const [i,value] of sample.entries()) {
+    const row=byId('rows').insertRow();
+    row.insertCell().textContent='???? ?????? '+(i+1);
+    row.insertCell().textContent=value??'??? ??????';
+    for (const [j,[title,max]] of subjectsOfInput.entries()) {
+      const field=document.createElement('input');
+      Object.assign(field,{type:'number',min:0,max,step:'any',value:saved[i]?.[j]??''});
+      field.setAttribute('aria-label',title+' ?????? ???????? '+(i+1));
+      row.insertCell().append(field);
+    }
+    row.insertCell().append(document.createElement('output'));
+  }
+  byId('status').textContent='';
+  totals();
+}
+grade.addEventListener('change',()=>{subjects();render();});
+section.addEventListener('change',render);
+subject.addEventListener('change',render);
+byId('rows').addEventListener('input',totals);
+byId('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const values=[...byId('rows').rows].map(row=>[...row.querySelectorAll('input')].map(f=>f.value));
+  try {localStorage.setItem(key(),JSON.stringify(values));byId('status').textContent='?? ??? ???????? ????????? ?? ??? ???????.';}
+  catch {byId('status').textContent='????? ????? ?? ??? ????????.';}
+});
+
+render();
+</script>
+</html>
