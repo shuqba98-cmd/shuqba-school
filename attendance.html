@@ -2,32 +2,56 @@
 <style>body{margin:0;background:#eef5f6;color:#123445;font:17px system-ui,Arial}header{background:#123445;color:white;padding:22px}header a{color:white}main{max-width:780px;margin:20px auto;padding:0 15px}.panel{background:white;border-radius:10px;padding:16px;margin-bottom:14px}label{display:inline-grid;gap:5px;margin:5px}input,select,button,textarea{font:inherit;padding:7px}textarea{width:96%;margin:8px 0}button{background:#17675e;color:white;border:0;border-radius:5px}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:8px;border-bottom:1px solid #dbe6e8}td:last-child,th:last-child{text-align:center}input[type=checkbox]{width:20px;height:20px}#day{padding:12px}</style>
 <header><a href="index.html">المساعد الأكاديمي</a><h1>كشف الغياب</h1><p>مدرسة ذكور شقبا الثانوية</p></header><main>
 <div class="panel"><label>الصف والشعبة<select id="group"></select></label><label>التاريخ<input id="date" type="date" required></label><output id="day"></output></div>
-<div class="panel"><details><summary>إدخال قائمة الطلاب</summary><label for="names">الصق أسماء طلاب هذه الشعبة، اسمًا في كل سطر</label><textarea id="names" rows="5"></textarea><button id="save">حفظ قائمة الأسماء</button></details><p>يُحفظ الكشف على هذا المتصفح. اختر التاريخ والشعبة لاسترجاع الغياب المسجّل.</p></div>
+<div class="panel" id="account"><form id="login"><label>بريد حساب المدرسة<input id="email" type="email" required autocomplete="username"></label><label>كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button>دخول</button></form><button id="logout" hidden>تسجيل الخروج</button></div>
 <div class="panel"><p id="count"></p><p id="status" role="status"></p><table><thead><tr><th>اسم الطالب</th><th>غائب ✓</th></tr></thead><tbody id="rows"></tbody></table></div></main>
-<script>
-const q=id=>document.getElementById(id), group=q('group'),date=q('date'),names=q('names');
-const groups=['الخامس','السادس','السابع','الثامن','التاسع','العاشر'].flatMap(g=>['أ','ب','ج'].map(s=>g+' '+s)).concat(['الحادي عشر أدبي أ','الحادي عشر أدبي ب','الحادي عشر علمي','الثاني عشر أدبي','الثاني عشر علمي']);
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SCHOOL_SUPABASE_URL = "https://nxfnpkelpzpvuotuwmrn.supabase.co";
+const SCHOOL_PUBLISHABLE_KEY = "sb_publishable_f6WbaIQ81yCeTQ9wgb_wZw_14UyvrPp";
+const q=id=>document.getElementById(id),group=q('group'),date=q('date'),status=q('status');
+const groups=["الخامس أ","الخامس ب","الخامس ج","السادس أ","السادس ب","السادس ج","السابع أ","السابع ب","السابع ج","الثامن أ","الثامن ب","الثامن ج","التاسع أ","التاسع ب","التاسع ج","العاشر أ","العاشر ب","العاشر ج","الحادي عشر أدبي أ","الحادي عشر أدبي ب","الحادي عشر علمي","الثاني عشر أدبي","الثاني عشر علمي"];
 groups.forEach(g=>group.add(new Option(g)));
 date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
-const roster=()=> 'shuqba/roster/'+group.value;
-const record=()=> 'shuqba/absence/'+group.value+'/'+date.value;
-function read(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
-function write(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true}catch{q('status').textContent='تعذّر الحفظ في هذا المتصفح.';return false}}
-function render(){
- q('status').textContent='';
- q('day').textContent=date.value?new Intl.DateTimeFormat('ar-PS',{weekday:'long',timeZone:'UTC'}).format(new Date(date.value)):'';
- const students=read(roster()), absent=new Set(read(record()));
- names.value=students.join('\n');
- q('rows').replaceChildren();
- const updateCount=()=>q('count').textContent=students.length?'عدد الغائبين: '+students.filter(n=>absent.has(n)).length:'أدخل أسماء الطلاب لعرض الكشف.';
- for(const name of students){
-  const r=q('rows').insertRow();r.insertCell().textContent=name;
-  const input=document.createElement('input');input.type='checkbox';input.checked=absent.has(name);input.disabled=!date.value;input.setAttribute('aria-label','غياب '+name);
-  input.onchange=()=>{if(input.checked)absent.add(name);else absent.delete(name);if(write(record(),[...absent])){updateCount();q('status').textContent='تم حفظ الغياب.'}else{input.checked=!input.checked;if(input.checked)absent.add(name);else absent.delete(name);}};
-  r.insertCell().append(input);
- }
- updateCount();
+const client=supabase.createClient(SCHOOL_SUPABASE_URL,SCHOOL_PUBLISHABLE_KEY);
+let revision=0;
+async function api(body){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session)throw Error('سجّل الدخول بحساب المدرسة.');
+ const r=await fetch('https://wsdvhkdeixwotexlquur.supabase.co/functions/v1/school-attendance',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await r.json();
+ if(!r.ok)throw Error(data.error||'تعذّر تحميل الكشف.');
+ return data;
 }
-q('save').onclick=()=>{const students=[...new Set(names.value.split(/\r?\n/).map(n=>n.trim()).filter(Boolean))];if(students.length&&write(roster(),students)){render();q('status').textContent='تم حفظ قائمة الشعبة.';}};
-group.onchange=date.onchange=render;render();
-</script></html>
+async function render(){
+ const run=++revision,pick={group:group.value,date:date.value};
+ q('rows').replaceChildren();q('count').textContent='';status.textContent='';
+ q('day').textContent=date.value?new Intl.DateTimeFormat('ar-PS',{weekday:'long',timeZone:'UTC'}).format(new Date(date.value)):'';
+ const {data:{session}}=await client.auth.getSession();
+ if(run!==revision)return;
+ q('login').hidden=!!session;q('logout').hidden=!session;
+ if(!session||!pick.date)return;
+ status.textContent='جارٍ تحميل الأسماء…';
+ try{
+  const {students}=await api({...pick,action:'list'});
+  if(run!==revision)return;
+  const count=()=>q('count').textContent='عدد الغائبين: '+students.filter(s=>s.absent).length;
+  for(const student of students){
+   const row=q('rows').insertRow();row.insertCell().textContent=student.student_name;
+   const box=document.createElement('input');box.type='checkbox';box.checked=student.absent;box.setAttribute('aria-label','غياب '+student.student_name);
+   box.onchange=async()=>{
+    const absent=box.checked;box.disabled=true;
+    try{await api({...pick,action:'save',id:student.id,absent});student.absent=absent;if(run===revision){count();status.textContent='تم حفظ الغياب.'}}
+    catch(e){box.checked=student.absent;if(run===revision)status.textContent=e.message}
+    finally{box.disabled=false}
+   };
+   row.insertCell().append(box);
+  }
+  count();status.textContent=students.length?'':'لا توجد أسماء في هذه الشعبة.';
+ }catch(e){if(run===revision)status.textContent=e.message}
+}
+q('login').onsubmit=async e=>{
+ e.preventDefault();const btn=e.currentTarget.querySelector('button');btn.disabled=true;
+ try{const {error}=await client.auth.signInWithPassword({email:q('email').value.trim(),password:q('password').value});if(error)throw Error('تعذّر تسجيل الدخول. تحقّق من البريد وكلمة المرور.');q('password').value='';await render()}
+ catch(e){status.textContent=e.message}finally{btn.disabled=false}
+};
+q('logout').onclick=async()=>{await client.auth.signOut();await render()};
+group.onchange=date.onchange=render;render();</script></html>
