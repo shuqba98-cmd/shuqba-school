@@ -8,6 +8,13 @@
 const SCHOOL_SUPABASE_URL = "https://nxfnpkelpzpvuotuwmrn.supabase.co";
 const SCHOOL_PUBLISHABLE_KEY = "sb_publishable_f6WbaIQ81yCeTQ9wgb_wZw_14UyvrPp";
 const q=id=>document.getElementById(id),group=q('group'),date=q('date'),status=q('status');
+const presetEmail=new URLSearchParams(location.hash.slice(1)).get('email');
+if(presetEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(presetEmail)){
+ const field=q('email');
+ field.value=presetEmail;
+ field.readOnly=true;
+ field.closest('label').style.display='none';
+}
 const groups=["الخامس أ","الخامس ب","الخامس ج","السادس أ","السادس ب","السادس ج","السابع أ","السابع ب","السابع ج","الثامن أ","الثامن ب","الثامن ج","التاسع أ","التاسع ب","التاسع ج","العاشر أ","العاشر ب","العاشر ج","الحادي عشر أدبي أ","الحادي عشر أدبي ب","الحادي عشر علمي","الثاني عشر أدبي","الثاني عشر علمي"];
 groups.forEach(g=>group.add(new Option(g)));
 date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
