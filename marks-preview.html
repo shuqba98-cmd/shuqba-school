@@ -1,85 +1,73 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>??? ???????? | ????? ???? ???? ????????</title>
-<style>
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رصد العلامات | مدرسة ذكور شقبا الثانوية</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f1f6f6;color:#173444;font:16px system-ui,Arial,sans-serif}header{background:#123445;color:white;padding:36px max(5vw,20px)}header p,h1{margin:0}h1{margin-top:9px}main{max-width:1100px;margin:25px auto;padding:0 20px}.panel{background:white;border:1px solid #d6e2e3;border-radius:12px;padding:20px;margin-bottom:16px}.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:end}label{display:grid;gap:7px;font-weight:650}select,input,button{font:inherit;border:1px solid #9bb4bc;border-radius:6px;padding:8px;background:white;color:inherit}button{background:#14675f;color:white;cursor:pointer;padding-inline:18px}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ce8c34;outline-offset:2px}.table-wrap{overflow-x:auto}table{width:100%;min-width:730px;border-collapse:collapse}th,td{padding:12px;text-align:center;border-bottom:1px solid #deeaeb}th{background:#e6f2f1}th:first-child,td:first-child{text-align:right}td input{width:78px;text-align:center;direction:ltr}output{font-weight:bold}small{display:block;margin-top:5px;font-weight:normal}#status{min-height:1.5em;margin-bottom:0}a{color:#12665e}p{line-height:1.65}
 </style>
-<header><p>????? ???? ???? ????????</p><h1>??? ??? ????????</h1></header>
-<main>
-<section class="panel" aria-label="?????? ?????">
-<p>?????? ?????? ?? ?????? ??? ?????? ?????? ??????? ???????. ????? ???? ??? ???????.</p>
-<div class="controls">
-<label>????<select id="grade"></select></label>
-<label>??????<select id="section"><option>?</option><option>?</option><option>?</option></select></label>
-<label>??????<select id="subject"></select></label>
-<a id="link">???? ??? ??????</a>
-</div>
-</section>
-<form id="form" class="panel">
-<div class="table-wrap"><table><thead><tr>
-<th scope="col">??? ??????</th><th scope="col">???????<small>?? 30</small></th><th scope="col">??????<small>?? 10</small></th><th scope="col">???????<small>?? 40</small></th><th scope="col">??????? ??????<small>?? 20</small></th><th scope="col">???????<small>?? 100</small></th>
-</tr></thead><tbody id="rows"></tbody></table></div>
-<p><button>??? ????????</button></p><p id="status" role="status"></p>
-</form>
-</main>
-<script>
-const byId = id => document.getElementById(id);
-const grade = byId('grade'), section = byId('section'), subject = byId('subject');
-const base = ['????? ???????','????? ??????????','?????????','??????? ?????????'];
-const end = ['???????? ??????????','???????????'];
-const options = (select, items) => select.replaceChildren(...items.map(name => new Option(name)));
-options(grade,['??????','??????','??????','??????','??????','??????']);
-function subjects() {
-  options(subject,[...base,...(grade.value==='??????'?['????????','????????','???????']:['??????']),...end]);
-}
-const subjectsOfInput = [['??????',10],['???????',40],['??????? ??????',20]];
-const sample = [26,22.5,29,null];
-const params = new URLSearchParams(location.hash.slice(1));
-if ([...grade.options].some(o => o.value===params.get('grade'))) grade.value=params.get('grade');
-if ([...section.options].some(o => o.value===params.get('section'))) section.value=params.get('section');
-subjects();
-function key() {return ['shuqba-preview',grade.value,section.value,subject.value].join('/');}
-function totals() {
-  for (const [i,row] of [...byId('rows').rows].entries()) {
-    const fields=[...row.querySelectorAll('input')];
-    row.querySelector('output').textContent=sample[i]!==null && fields.every(f => f.value!=='' && f.validity.valid)
-      ? (sample[i]+fields.reduce((sum,f)=>sum+f.valueAsNumber,0)).toLocaleString('en',{maximumFractionDigits:2})
-      : '??? ?????';
-  }
-}
-function render() {
-  let saved=[];
-  try {saved=JSON.parse(localStorage.getItem(key())||'[]');} catch {}
-  byId('link').href='#'+new URLSearchParams({grade:grade.value,section:section.value});
-  byId('rows').replaceChildren();
-  for (const [i,value] of sample.entries()) {
-    const row=byId('rows').insertRow();
-    row.insertCell().textContent='???? ?????? '+(i+1);
-    row.insertCell().textContent=value??'??? ??????';
-    for (const [j,[title,max]] of subjectsOfInput.entries()) {
-      const field=document.createElement('input');
-      Object.assign(field,{type:'number',min:0,max,step:'any',value:saved[i]?.[j]??''});
-      field.setAttribute('aria-label',title+' ?????? ???????? '+(i+1));
-      row.insertCell().append(field);
-    }
-    row.insertCell().append(document.createElement('output'));
-  }
-  byId('status').textContent='';
-  totals();
-}
-grade.addEventListener('change',()=>{subjects();render();});
-section.addEventListener('change',render);
-subject.addEventListener('change',render);
-byId('rows').addEventListener('input',totals);
-byId('form').addEventListener('submit',event=>{
-  event.preventDefault();
-  const values=[...byId('rows').rows].map(row=>[...row.querySelectorAll('input')].map(f=>f.value));
-  try {localStorage.setItem(key(),JSON.stringify(values));byId('status').textContent='?? ??? ???????? ????????? ?? ??? ???????.';}
-  catch {byId('status').textContent='????? ????? ?? ??? ????????.';}
-});
+<header><p>مدرسة ذكور شقبا الثانوية</p><h1>رصد العلامات</h1><a style="color:white" href="index.html">المساعد الأكاديمي</a></header><main>
+<section class="panel"><form id="login" class="controls"><label>بريد الإدارة<input id="email" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button>دخول</button></form><button id="logout" hidden>تسجيل الخروج</button></section>
+<section class="panel"><div class="controls"><label>الصف والشعبة<select id="group"></select></label><label>المادة<select id="subject"></select></label><a id="link">رابط الشعبة</a></div></section>
+<section class="panel"><p id="status" role="status" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>اسم الطالب</th><th>الشهران / 30</th><th>اليومي / 10</th><th>النهائي / 40</th><th>التقويم النوعي / 20</th><th>المجموع / 100</th><th>الحفظ</th></tr></thead><tbody id="rows"></tbody></table></div></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SCHOOL_SUPABASE_URL = "https://nxfnpkelpzpvuotuwmrn.supabase.co";
+const SCHOOL_PUBLISHABLE_KEY = "sb_publishable_f6WbaIQ81yCeTQ9wgb_wZw_14UyvrPp";
 
-render();
-</script>
-</html>
+const q=id=>document.getElementById(id),group=q('group'),subject=q('subject'),status=q('status');
+const client=supabase.createClient(SCHOOL_SUPABASE_URL,SCHOOL_PUBLISHABLE_KEY);
+const common=['اللغة العربية','اللغة الإنجليزية','الرياضيات','التربية الإسلامية','الدراسات الاجتماعية','التكنولوجيا'];
+["الخامس أ","الخامس ب","الخامس ج","السادس أ","السادس ب","السادس ج","السابع أ","السابع ب","السابع ج","الثامن أ","الثامن ب","الثامن ج","التاسع أ","التاسع ب","التاسع ج","العاشر أ","العاشر ب","العاشر ج"].forEach(name=>group.add(new Option(name)));
+const hash=new URLSearchParams(location.hash.slice(1));
+if([...group.options].some(o=>o.value===hash.get('group')))group.value=hash.get('group');
+const fields=[['two_month','الشهران',30],['daily','اليومي',10],['final','النهائي',40],['qualitative','التقويم النوعي',20]];
+function subjects(){subject.replaceChildren(...[...common,...(group.value.startsWith('العاشر')?['الفيزياء','الكيمياء','الأحياء']:['العلوم'])].map(name=>new Option(name)))}
+subjects();
+async function api(session,body){
+ const r=await fetch('https://wsdvhkdeixwotexlquur.supabase.co/functions/v1/school-marks-entry',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'تعذّر الوصول إلى السجل.');return data;
+}
+let revision=0;
+async function render(){
+ const run=++revision,pick={group:group.value,subject:subject.value};
+ q('rows').replaceChildren();status.textContent='';
+ q('link').href='#'+new URLSearchParams({group:pick.group});
+ const {data:{session}}=await client.auth.getSession();
+ if(run!==revision)return;
+ q('login').hidden=!!session;q('logout').hidden=!session;
+ if(!session)return;
+ status.textContent='جارٍ تحميل كشف الشعبة…';
+ try{
+  const {students}=await api(session,{...pick,action:'list'});
+  if(run!==revision)return;
+  for(const student of students){
+   const row=q('rows').insertRow();
+   row.insertCell().textContent=student.student_name;
+   const inputs=fields.map(([key,label,max])=>{
+    const f=document.createElement('input');
+    Object.assign(f,{type:'number',min:0,max,step:'any',value:student.marks[key]??''});
+    f.setAttribute('aria-label',label+' للطالب '+student.student_name);
+    row.insertCell().append(f);return f;
+   });
+   const total=document.createElement('output');row.insertCell().append(total);
+   const update=()=>{total.textContent=inputs.every(f=>f.value!==''&&f.validity.valid)?inputs.reduce((s,f)=>s+f.valueAsNumber,0).toLocaleString('en',{maximumFractionDigits:2}):'غير مكتمل'};
+   inputs.forEach(f=>f.oninput=update);update();
+   const save=document.createElement('button');save.textContent='حفظ';row.insertCell().append(save);
+   save.onclick=async()=>{
+    if(!inputs.every(f=>f.reportValidity()))return;
+    const marks=Object.fromEntries(fields.map(([key],i)=>[key,inputs[i].value===''?null:inputs[i].valueAsNumber]));
+    save.disabled=true;
+    try{
+     const {data:{session:current}}=await client.auth.getSession();if(!current)throw Error('سجّل الدخول من جديد.');
+     await api(current,{...pick,action:'save',id:student.id,marks});
+     if(run===revision)status.textContent='تم حفظ علامات '+student.student_name;
+    }catch(e){if(run===revision)status.textContent=e.message}
+    finally{save.disabled=false}
+   };
+  }
+  status.textContent=students.length?'':'لا توجد أسماء في هذه الشعبة.';
+ }catch(e){if(run===revision)status.textContent=e.message}
+}
+q('login').onsubmit=async event=>{
+ event.preventDefault();
+ const btn=event.currentTarget.querySelector('button');btn.disabled=true;
+ try{const {error}=await client.auth.signInWithPassword({email:q('email').value.trim(),password:q('password').value});if(error)throw Error('تعذّر الدخول. تحقّق من البريد وكلمة المرور.');q('password').value='';await render()}
+ catch(e){status.textContent=e.message}finally{btn.disabled=false}
+};
+q('logout').onclick=async()=>{await client.auth.signOut();await render()};
+group.onchange=()=>{subjects();render()};subject.onchange=render;render();</script></html>
