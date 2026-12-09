@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#eef5f6;color:#123445;font:17px system-ui,Arial}header{background:#123445;color:white;padding:22px}header a{color:white}main{max-width:780px;margin:20px auto;padding:0 15px}.panel{background:white;border-radius:10px;padding:16px;margin-bottom:14px}label{display:inline-grid;gap:5px;margin:5px}input,select,button,textarea{font:inherit;padding:7px}textarea{width:96%;margin:8px 0}button{background:#17675e;color:white;border:0;border-radius:5px}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:8px;border-bottom:1px solid #dbe6e8}td:last-child,th:last-child{text-align:center}input[type=checkbox]{width:20px;height:20px}#day{padding:12px}</style>
 <header><a href="index.html">المساعد الأكاديمي</a><h1>كشف الغياب</h1><p>مدرسة ذكور شقبا الثانوية</p></header><main>
 <div class="panel"><label>الصف والشعبة<select id="group"></select></label><label>التاريخ<input id="date" type="date" required></label><output id="day"></output></div>
-<div class="panel" id="account"><form id="login"><label>بريد حساب المدرسة<input id="email" type="email" required autocomplete="username"></label><label>كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button>دخول</button></form><button id="logout" hidden>تسجيل الخروج</button></div>
+<div class="panel" id="account"><form id="login"><label>بريد حساب المدرسة<input id="email" type="email" required autocomplete="username"></label><label>كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button>دخول</button></form><button id="logout" hidden>تسجيل الخروج</button><form id="setup" hidden><label>كلمة مرور جديدة لحساب غياب المعلمين<input id="teacherPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label><button>إنشاء حساب الغياب</button></form></div>
 <div class="panel"><p id="count"></p><p id="status" role="status"></p><table><thead><tr><th>اسم الطالب</th><th>غائب ✓</th></tr></thead><tbody id="rows"></tbody></table></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const SCHOOL_SUPABASE_URL = "https://nxfnpkelpzpvuotuwmrn.supabase.co";
@@ -18,7 +18,10 @@ if(presetEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(presetEmail)){
 const groups=["الخامس أ","الخامس ب","الخامس ج","السادس أ","السادس ب","السادس ج","السابع أ","السابع ب","السابع ج","الثامن أ","الثامن ب","الثامن ج","التاسع أ","التاسع ب","التاسع ج","العاشر أ","العاشر ب","العاشر ج","الحادي عشر أدبي أ","الحادي عشر أدبي ب","الحادي عشر علمي","الثاني عشر أدبي","الثاني عشر علمي"];
 groups.forEach(g=>group.add(new Option(g)));
 date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jerusalem'}).format(new Date());
-const client=supabase.createClient(SCHOOL_SUPABASE_URL,SCHOOL_PUBLISHABLE_KEY);
+const teacherMode=new URLSearchParams(location.search).get('mode')==='teacher';
+const client=teacherMode
+ ?supabase.createClient('https://wsdvhkdeixwotexlquur.supabase.co',"sb_publishable_WEcwVA21pArWi6HbAbHAUg_ajWl8Pgj",{auth:{storageKey:'shuqba-attendance-teacher-session',detectSessionInUrl:false}})
+ :supabase.createClient(SCHOOL_SUPABASE_URL,SCHOOL_PUBLISHABLE_KEY);
 let revision=0;
 async function api(body){
  const {data:{session}}=await client.auth.getSession();
@@ -34,7 +37,7 @@ async function render(){
  q('day').textContent=date.value?new Intl.DateTimeFormat('ar-PS',{weekday:'long',timeZone:'UTC'}).format(new Date(date.value)):'';
  const {data:{session}}=await client.auth.getSession();
  if(run!==revision)return;
- q('login').hidden=!!session;q('logout').hidden=!session;
+ q('login').hidden=!!session;q('logout').hidden=!session;q('setup').hidden=true;
  if(!session||!pick.date)return;
  status.textContent='جارٍ تحميل الأسماء…';
  try{
@@ -53,6 +56,7 @@ async function render(){
    row.insertCell().append(box);
   }
   count();status.textContent=students.length?'':'لا توجد أسماء في هذه الشعبة.';
+  if(!teacherMode){const state=await api({action:'setup_status'});if(run===revision)q('setup').hidden=!state.can_setup;}
  }catch(e){if(run===revision)status.textContent=e.message}
 }
 q('login').onsubmit=async e=>{
@@ -61,4 +65,12 @@ q('login').onsubmit=async e=>{
  catch(e){status.textContent=e.message}finally{btn.disabled=false}
 };
 q('logout').onclick=async()=>{await client.auth.signOut();await render()};
+q('setup').onsubmit=async e=>{
+ e.preventDefault();
+ const btn=e.currentTarget.querySelector('button');btn.disabled=true;
+ try{
+  await api({action:'create_teacher',password:q('teacherPassword').value});
+  q('teacherPassword').value='';q('setup').hidden=true;status.textContent='تم إنشاء حساب الغياب للمعلمين.';
+ }catch(e){status.textContent=e.message}finally{btn.disabled=false;}
+};
 group.onchange=date.onchange=render;render();</script></html>
